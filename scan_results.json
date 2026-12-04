@@ -1,13 +1,11 @@
 {
-  "scan_at": "2026-12-04T16:32:09.954702-05:00",
+  "scan_at": "2026-12-04T16:42:22.104686-05:00",
   "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
-  "alerte_fraicheur": true,
+  "alerte_fraicheur": false,
   "fraicheur": {
-    "alerte": true,
-    "fnbs_perimes": [
-      "XUT.TO"
-    ],
-    "n_perimes": 1,
+    "alerte": false,
+    "fnbs_perimes": [],
+    "n_perimes": 0,
     "aujourd_hui": "2026-12-04",
     "marche_clos_aujourd_hui": true,
     "details": {
@@ -22,9 +20,9 @@
         "perime": false
       },
       "XUT.TO": {
-        "statut": "ERREUR",
-        "derniere_date": null,
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-04",
+        "perime": false
       },
       "XRE.TO": {
         "statut": "OK",
@@ -152,9 +150,28 @@
     },
     {
       "ticker": "XUT.TO",
-      "erreur": "Données insuffisantes (0 jours)",
+      "role": "actif",
+      "profil": "moyen",
+      "seuil_min_base": 2.0,
+      "seuil_effectif": 2.5,
+      "horizon_j": 20,
+      "bloc": "taux",
+      "prix_cloture": 39.75,
+      "rendement_jour_pct": 0.3028,
+      "z20": -0.1761,
+      "z60": 0.0834,
+      "sma50": 35.975,
+      "dessus_sma50": true,
       "signal": false,
-      "role": "actif"
+      "tags": [
+        "boc:non_BdC",
+        "regime:VIX_neutre",
+        "bloc:taux",
+        "profil:moyen",
+        "z20:2.0-2.49",
+        "z60:faible",
+        "trend:SMA50_dessus"
+      ]
     },
     {
       "ticker": "XRE.TO",
