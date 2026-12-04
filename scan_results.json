@@ -1,5 +1,5 @@
 {
-  "scan_at": "2026-12-04T03:55:20.668420-05:00",
+  "scan_at": "2026-12-04T05:28:10.645079-05:00",
   "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
   "alerte_fraicheur": false,
   "fraicheur": {
@@ -73,9 +73,9 @@
   },
   "heures_marche": false,
   "regime_marche": {
-    "vix": 21.28,
+    "vix": 20.77,
     "regime": "neutre",
-    "description": "VIX 21.3 entre 16.0-25.0 — tailles réduites",
+    "description": "VIX 20.8 entre 16.0-25.0 — tailles réduites",
     "tag": "regime:VIX_neutre"
   },
   "filtre_D": {
@@ -159,7 +159,7 @@
       "prix_cloture": 39.630001068115234,
       "rendement_jour_pct": 1.8766,
       "z20": 2.6375,
-      "z60": 2.2921,
+      "z60": 2.292,
       "sma50": 35.8496,
       "dessus_sma50": true,
       "signal": false,
