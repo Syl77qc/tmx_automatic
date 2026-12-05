@@ -1,13 +1,13 @@
 {
-  "scan_at": "2026-12-04T16:42:22.104686-05:00",
+  "scan_at": "2026-12-04T21:42:46.767451-05:00",
   "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
   "alerte_fraicheur": false,
   "fraicheur": {
     "alerte": false,
     "fnbs_perimes": [],
     "n_perimes": 0,
-    "aujourd_hui": "2026-12-04",
-    "marche_clos_aujourd_hui": true,
+    "aujourd_hui": "2026-12-05",
+    "marche_clos_aujourd_hui": false,
     "details": {
       "XIU.TO": {
         "statut": "OK",
