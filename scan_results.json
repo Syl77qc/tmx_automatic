@@ -1,86 +1,73 @@
 {
-  "scan_at": "2026-12-08T19:22:58.952396-05:00",
+  "scan_at": "2026-12-09T00:11:58.331416-05:00",
   "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
-  "alerte_fraicheur": true,
+  "alerte_fraicheur": false,
   "fraicheur": {
-    "alerte": true,
-    "fnbs_perimes": [
-      "XIU.TO",
-      "XFN.TO",
-      "XUT.TO",
-      "XRE.TO",
-      "XIN.TO",
-      "XHC.TO",
-      "XST.TO",
-      "XEG.TO",
-      "ZAG.TO",
-      "XGD.TO",
-      "XIT.TO",
-      "XMA.TO"
-    ],
-    "n_perimes": 12,
+    "alerte": false,
+    "fnbs_perimes": [],
+    "n_perimes": 0,
     "aujourd_hui": "2026-12-09",
-    "marche_clos_aujourd_hui": true,
+    "marche_clos_aujourd_hui": false,
     "details": {
       "XIU.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XFN.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XUT.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XRE.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XIN.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XHC.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XST.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XEG.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "ZAG.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XGD.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XIT.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       },
       "XMA.TO": {
-        "statut": "PÉRIMÉ",
+        "statut": "OK",
         "derniere_date": "2026-12-08",
-        "perime": true
+        "perime": false
       }
     }
   },
@@ -316,11 +303,11 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": "taux",
-      "prix_cloture": 13.505000114440918,
-      "rendement_jour_pct": 0.037,
-      "z20": 0.1845,
-      "z60": 0.0109,
-      "sma50": 13.4252,
+      "prix_cloture": 13.510000228881836,
+      "rendement_jour_pct": 0.0741,
+      "z20": 0.2929,
+      "z60": 0.1194,
+      "sma50": 13.4253,
       "dessus_sma50": true,
       "signal": false,
       "choc_contagion": false,
