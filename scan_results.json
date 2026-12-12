@@ -1,87 +1,87 @@
 {
-  "scan_at": "2026-12-11T05:41:58.704950-05:00",
+  "scan_at": "2026-12-12T01:38:48.186771-05:00",
   "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
   "alerte_fraicheur": false,
   "fraicheur": {
     "alerte": false,
     "fnbs_perimes": [],
     "n_perimes": 0,
-    "aujourd_hui": "2026-12-11",
+    "aujourd_hui": "2026-12-12",
     "marche_clos_aujourd_hui": false,
     "details": {
       "XIU.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XFN.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XUT.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XRE.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XIN.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XHC.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XST.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XEG.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "ZAG.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XGD.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XIT.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       },
       "XMA.TO": {
         "statut": "OK",
-        "derniere_date": "2026-12-10",
+        "derniere_date": "2026-12-11",
         "perime": false
       }
     }
   },
   "heures_marche": false,
   "regime_marche": {
-    "vix": 25.86,
-    "regime": "risk_off",
-    "description": "VIX 25.9 > 25.0 — pause ou signaux extrêmes seulement",
-    "tag": "regime:VIX_risk_off"
+    "vix": 23.25,
+    "regime": "neutre",
+    "description": "VIX 23.2 entre 16.0-25.0 — tailles réduites",
+    "tag": "regime:VIX_neutre"
   },
   "filtre_D": {
-    "xiu_rendement_pct": -2.1976,
-    "contexte": "XIU_en_baisse_systémique",
-    "ajustement": "règles_normales"
+    "xiu_rendement_pct": -0.3649,
+    "contexte": "zone_grise",
+    "ajustement": "log_observation"
   },
   "jour_bdc": {
     "est_jour_bdc": false,
@@ -90,45 +90,13 @@
     "regle": null
   },
   "cluster": {
-    "n_signaux": 1,
+    "n_signaux": 0,
     "action": "normal",
     "tag": "cluster:1_3"
   },
   "n_fnbs_scannes": 12,
-  "n_signaux": 1,
-  "signaux": [
-    {
-      "ticker": "XRE.TO",
-      "role": "actif",
-      "profil": "moyen",
-      "seuil_min_base": 2.0,
-      "seuil_effectif": 2.0,
-      "horizon_j": 20,
-      "bloc": "taux",
-      "prix_cloture": 15.869999885559082,
-      "rendement_jour_pct": -1.4286,
-      "z20": -2.0386,
-      "z60": -1.8816,
-      "sma50": 15.6429,
-      "dessus_sma50": true,
-      "signal": true,
-      "tags": [
-        "boc:non_BdC",
-        "regime:VIX_risk_off",
-        "bloc:taux",
-        "profil:moyen",
-        "z20:2.0-2.49",
-        "z60:confirmé",
-        "trend:SMA50_dessus",
-        "cluster:1_3"
-      ],
-      "intraday": {
-        "momentum_intraday_pct": -0.9981,
-        "velocite_1h_pct": -0.5327,
-        "source": "yfinance_5m"
-      }
-    }
-  ],
+  "n_signaux": 0,
+  "signaux": [],
   "tous_fnbs": [
     {
       "ticker": "XIU.TO",
@@ -138,20 +106,20 @@
       "seuil_effectif": 2.0,
       "horizon_j": 20,
       "bloc": "marche_large",
-      "prix_cloture": 52.06999969482422,
-      "rendement_jour_pct": -2.1976,
-      "z20": -1.8453,
-      "z60": -2.2029,
-      "sma50": 53.0079,
+      "prix_cloture": 51.880001068115234,
+      "rendement_jour_pct": -0.3649,
+      "z20": -0.1382,
+      "z60": -0.3403,
+      "sma50": 53.0058,
       "dessus_sma50": false,
       "signal": false,
       "tags": [
         "boc:non_BdC",
-        "regime:VIX_risk_off",
+        "regime:VIX_neutre",
         "bloc:marche_large",
         "profil:moyen",
         "z20:2.0-2.49",
-        "z60:confirmé",
+        "z60:faible",
         "trend:SMA50_sous"
       ]
     },
@@ -163,20 +131,20 @@
       "seuil_effectif": 2.0,
       "horizon_j": 20,
       "bloc": "marche_large",
-      "prix_cloture": 89.26000213623047,
-      "rendement_jour_pct": -2.1594,
-      "z20": -1.6339,
-      "z60": -1.8112,
-      "sma50": 92.6503,
+      "prix_cloture": 88.54000091552734,
+      "rendement_jour_pct": -0.8066,
+      "z20": -0.3536,
+      "z60": -0.6214,
+      "sma50": 92.6047,
       "dessus_sma50": false,
       "signal": false,
       "tags": [
         "boc:non_BdC",
-        "regime:VIX_risk_off",
+        "regime:VIX_neutre",
         "bloc:marche_large",
         "profil:moyen",
         "z20:2.0-2.49",
-        "z60:confirmé",
+        "z60:faible",
         "trend:SMA50_sous"
       ]
     },
@@ -188,16 +156,16 @@
       "seuil_effectif": 2.0,
       "horizon_j": 20,
       "bloc": "taux",
-      "prix_cloture": 40.08000183105469,
-      "rendement_jour_pct": 0.5772,
-      "z20": 0.2581,
-      "z60": 0.3844,
-      "sma50": 36.4819,
+      "prix_cloture": 39.880001068115234,
+      "rendement_jour_pct": -0.499,
+      "z20": -1.3342,
+      "z60": -1.2201,
+      "sma50": 36.6037,
       "dessus_sma50": true,
       "signal": false,
       "tags": [
         "boc:non_BdC",
-        "regime:VIX_risk_off",
+        "regime:VIX_neutre",
         "bloc:taux",
         "profil:moyen",
         "z20:2.0-2.49",
@@ -213,28 +181,22 @@
       "seuil_effectif": 2.0,
       "horizon_j": 20,
       "bloc": "taux",
-      "prix_cloture": 15.869999885559082,
-      "rendement_jour_pct": -1.4286,
-      "z20": -2.0386,
-      "z60": -1.8816,
-      "sma50": 15.6429,
+      "prix_cloture": 15.880000114440918,
+      "rendement_jour_pct": 0.063,
+      "z20": -0.0898,
+      "z60": -0.0015,
+      "sma50": 15.653,
       "dessus_sma50": true,
-      "signal": true,
+      "signal": false,
       "tags": [
         "boc:non_BdC",
-        "regime:VIX_risk_off",
+        "regime:VIX_neutre",
         "bloc:taux",
         "profil:moyen",
         "z20:2.0-2.49",
-        "z60:confirmé",
-        "trend:SMA50_dessus",
-        "cluster:1_3"
-      ],
-      "intraday": {
-        "momentum_intraday_pct": -0.9981,
-        "velocite_1h_pct": -0.5327,
-        "source": "yfinance_5m"
-      }
+        "z60:faible",
+        "trend:SMA50_dessus"
+      ]
     },
     {
       "ticker": "XIN.TO",
@@ -244,20 +206,20 @@
       "seuil_effectif": 2.0,
       "horizon_j": 10,
       "bloc": "marche_large",
-      "prix_cloture": 45.7599983215332,
-      "rendement_jour_pct": -2.2431,
-      "z20": -1.8227,
-      "z60": -2.2227,
-      "sma50": 46.2478,
+      "prix_cloture": 45.63999938964844,
+      "rendement_jour_pct": -0.2622,
+      "z20": -0.0943,
+      "z60": -0.2316,
+      "sma50": 46.2388,
       "dessus_sma50": false,
       "signal": false,
       "tags": [
         "boc:non_BdC",
-        "regime:VIX_risk_off",
+        "regime:VIX_neutre",
         "bloc:marche_large",
         "profil:rapide",
         "z20:2.0-2.49",
-        "z60:confirmé",
+        "z60:faible",
         "trend:SMA50_sous"
       ]
     },
@@ -269,20 +231,20 @@
       "seuil_effectif": 2.0,
       "horizon_j": 10,
       "bloc": null,
-      "prix_cloture": 80.0,
-      "rendement_jour_pct": -2.0688,
-      "z20": -1.5304,
-      "z60": -1.9666,
-      "sma50": 79.4234,
+      "prix_cloture": 79.88999938964844,
+      "rendement_jour_pct": -0.1375,
+      "z20": 0.0087,
+      "z60": -0.2409,
+      "sma50": 79.5624,
       "dessus_sma50": true,
       "signal": false,
       "tags": [
         "boc:non_BdC",
-        "regime:VIX_risk_off",
+        "regime:VIX_neutre",
         "bloc:autre",
         "profil:rapide",
         "z20:2.0-2.49",
-        "z60:confirmé",
+        "z60:faible",
         "trend:SMA50_dessus"
       ]
     },
@@ -294,16 +256,16 @@
       "seuil_effectif": 2.0,
       "horizon_j": 15,
       "bloc": null,
-      "prix_cloture": 69.44999694824219,
-      "rendement_jour_pct": -0.5727,
-      "z20": -0.7117,
-      "z60": -0.7261,
-      "sma50": 68.026,
+      "prix_cloture": 70.11000061035156,
+      "rendement_jour_pct": 0.9503,
+      "z20": 0.9939,
+      "z60": 0.7987,
+      "sma50": 68.1702,
       "dessus_sma50": true,
       "signal": false,
       "tags": [
         "boc:non_BdC",
-        "regime:VIX_risk_off",
+        "regime:VIX_neutre",
         "bloc:autre",
         "profil:rapide",
         "z20:2.0-2.49",
@@ -319,18 +281,18 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": null,
-      "prix_cloture": 27.899999618530273,
-      "rendement_jour_pct": -1.2389,
-      "z20": -0.9161,
-      "z60": -0.6483,
-      "sma50": 28.7952,
+      "prix_cloture": 26.360000610351562,
+      "rendement_jour_pct": -5.5197,
+      "z20": -3.9213,
+      "z60": -3.127,
+      "sma50": 28.7544,
       "dessus_sma50": false,
       "signal": false,
-      "choc_contagion": false,
+      "choc_contagion": true,
       "tags": [
         "role:contextuel",
         "bloc:autre",
-        "choc_contagion:non"
+        "choc_contagion:oui"
       ]
     },
     {
@@ -341,11 +303,11 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": "taux",
-      "prix_cloture": 13.600000381469727,
-      "rendement_jour_pct": 0.0736,
-      "z20": 0.1441,
-      "z60": 0.0873,
-      "sma50": 13.4397,
+      "prix_cloture": 13.630000114440918,
+      "rendement_jour_pct": 0.2206,
+      "z20": 0.5046,
+      "z60": 0.5136,
+      "sma50": 13.4468,
       "dessus_sma50": true,
       "signal": false,
       "choc_contagion": false,
@@ -363,11 +325,11 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": "metaux",
-      "prix_cloture": 51.279998779296875,
-      "rendement_jour_pct": -5.5269,
-      "z20": -1.7077,
-      "z60": -1.7667,
-      "sma50": 52.1908,
+      "prix_cloture": 51.31999969482422,
+      "rendement_jour_pct": 0.078,
+      "z20": 0.0428,
+      "z60": 0.0752,
+      "sma50": 52.1192,
       "dessus_sma50": false,
       "signal": false,
       "choc_contagion": false,
@@ -385,11 +347,11 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": null,
-      "prix_cloture": 75.66999816894531,
-      "rendement_jour_pct": -2.8626,
-      "z20": -1.1024,
-      "z60": -1.4854,
-      "sma50": 80.0674,
+      "prix_cloture": 77.55000305175781,
+      "rendement_jour_pct": 2.4845,
+      "z20": 1.1449,
+      "z60": 1.1879,
+      "sma50": 79.9784,
       "dessus_sma50": false,
       "signal": false,
       "choc_contagion": false,
@@ -408,10 +370,10 @@
       "horizon_j": null,
       "bloc": "metaux",
       "prix_cloture": 40.68000030517578,
-      "rendement_jour_pct": -5.1085,
-      "z20": -1.6193,
-      "z60": -1.7543,
-      "sma50": 42.23,
+      "rendement_jour_pct": null,
+      "z20": 0.0502,
+      "z60": 0.0681,
+      "sma50": 42.1414,
       "dessus_sma50": false,
       "signal": false,
       "choc_contagion": false,
