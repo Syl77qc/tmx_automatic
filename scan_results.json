@@ -1,11 +1,13 @@
 {
-  "scan_at": "2026-12-15T05:54:40.355693-05:00",
+  "scan_at": "2026-12-15T06:00:51.808098-05:00",
   "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
-  "alerte_fraicheur": false,
+  "alerte_fraicheur": true,
   "fraicheur": {
-    "alerte": false,
-    "fnbs_perimes": [],
-    "n_perimes": 0,
+    "alerte": true,
+    "fnbs_perimes": [
+      "XIN.TO"
+    ],
+    "n_perimes": 1,
     "aujourd_hui": "2026-12-15",
     "marche_clos_aujourd_hui": false,
     "details": {
@@ -30,9 +32,9 @@
         "perime": false
       },
       "XIN.TO": {
-        "statut": "OK",
-        "derniere_date": "2026-12-14",
-        "perime": false
+        "statut": "ERREUR",
+        "derniere_date": null,
+        "perime": true
       },
       "XHC.TO": {
         "statut": "OK",
@@ -73,7 +75,7 @@
   },
   "heures_marche": false,
   "regime_marche": {
-    "vix": 24.06,
+    "vix": 24.13,
     "regime": "neutre",
     "description": "VIX 24.1 entre 16.0-25.0 — tailles réduites",
     "tag": "regime:VIX_neutre"
@@ -200,28 +202,9 @@
     },
     {
       "ticker": "XIN.TO",
-      "role": "actif",
-      "profil": "rapide",
-      "seuil_min_base": 2.0,
-      "seuil_effectif": 2.0,
-      "horizon_j": 10,
-      "bloc": "marche_large",
-      "prix_cloture": 45.38999938964844,
-      "rendement_jour_pct": -0.5478,
-      "z20": -0.2844,
-      "z60": -0.4853,
-      "sma50": 46.2166,
-      "dessus_sma50": false,
+      "erreur": "Données insuffisantes (0 jours)",
       "signal": false,
-      "tags": [
-        "boc:non_BdC",
-        "regime:VIX_neutre",
-        "bloc:marche_large",
-        "profil:rapide",
-        "z20:2.0-2.49",
-        "z60:faible",
-        "trend:SMA50_sous"
-      ]
+      "role": "actif"
     },
     {
       "ticker": "XHC.TO",
