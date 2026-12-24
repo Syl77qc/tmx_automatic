@@ -1,98 +1,85 @@
 {
-  "scan_at": "2026-12-23T19:59:50.905283-05:00",
+  "scan_at": "2026-12-24T14:36:38.233970-05:00",
   "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
-  "alerte_fraicheur": true,
+  "alerte_fraicheur": false,
   "fraicheur": {
-    "alerte": true,
-    "fnbs_perimes": [
-      "XIU.TO",
-      "XFN.TO",
-      "XUT.TO",
-      "XRE.TO",
-      "XIN.TO",
-      "XHC.TO",
-      "XST.TO",
-      "XEG.TO",
-      "ZAG.TO",
-      "XGD.TO",
-      "XIT.TO",
-      "XMA.TO"
-    ],
-    "n_perimes": 12,
+    "alerte": false,
+    "fnbs_perimes": [],
+    "n_perimes": 0,
     "aujourd_hui": "2026-12-24",
-    "marche_clos_aujourd_hui": true,
+    "marche_clos_aujourd_hui": false,
     "details": {
       "XIU.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XFN.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XUT.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XRE.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XIN.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XHC.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XST.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XEG.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "ZAG.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XGD.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XIT.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       },
       "XMA.TO": {
-        "statut": "PÉRIMÉ",
-        "derniere_date": "2026-12-23",
-        "perime": true
+        "statut": "OK",
+        "derniere_date": "2026-12-24",
+        "perime": false
       }
     }
   },
-  "heures_marche": false,
+  "heures_marche": true,
   "regime_marche": {
-    "vix": 15.68,
+    "vix": 14.82,
     "regime": "risk_on",
-    "description": "VIX 15.7 < 16.0 — opération normale",
+    "description": "VIX 14.8 < 16.0 — opération normale",
     "tag": "regime:VIX_risk_on"
   },
   "filtre_D": {
-    "xiu_rendement_pct": 1.0313,
+    "xiu_rendement_pct": 0.6427,
     "contexte": "XIU_stable_ou_positif",
     "ajustement": "seuil+0.5_taille÷1.5"
   },
@@ -119,11 +106,11 @@
       "seuil_effectif": 2.5,
       "horizon_j": 20,
       "bloc": "marche_large",
-      "prix_cloture": 52.900001525878906,
-      "rendement_jour_pct": 1.0313,
-      "z20": 1.2073,
-      "z60": 0.9966,
-      "sma50": 52.8878,
+      "prix_cloture": 53.2400016784668,
+      "rendement_jour_pct": 0.6427,
+      "z20": 0.6228,
+      "z60": 0.5978,
+      "sma50": 52.8771,
       "dessus_sma50": true,
       "signal": false,
       "tags": [
@@ -144,11 +131,11 @@
       "seuil_effectif": 2.5,
       "horizon_j": 20,
       "bloc": "marche_large",
-      "prix_cloture": 89.41000366210938,
-      "rendement_jour_pct": 0.994,
-      "z20": 1.3552,
-      "z60": 0.8906,
-      "sma50": 92.2029,
+      "prix_cloture": 89.88999938964844,
+      "rendement_jour_pct": 0.5368,
+      "z20": 0.6957,
+      "z60": 0.4842,
+      "sma50": 92.1568,
       "dessus_sma50": false,
       "signal": false,
       "tags": [
@@ -169,11 +156,11 @@
       "seuil_effectif": 2.5,
       "horizon_j": 20,
       "bloc": "taux",
-      "prix_cloture": 40.61000061035156,
-      "rendement_jour_pct": 1.0199,
-      "z20": 0.9491,
-      "z60": 1.1292,
-      "sma50": 37.5241,
+      "prix_cloture": 40.7400016784668,
+      "rendement_jour_pct": 0.3201,
+      "z20": -0.0527,
+      "z60": 0.0077,
+      "sma50": 37.647,
       "dessus_sma50": true,
       "signal": false,
       "tags": [
@@ -194,11 +181,11 @@
       "seuil_effectif": 2.5,
       "horizon_j": 20,
       "bloc": "taux",
-      "prix_cloture": 16.209999084472656,
-      "rendement_jour_pct": 0.5583,
-      "z20": 0.7699,
-      "z60": 0.5884,
-      "sma50": 15.784,
+      "prix_cloture": 16.329999923706055,
+      "rendement_jour_pct": 0.7403,
+      "z20": 1.058,
+      "z60": 0.7965,
+      "sma50": 15.7993,
       "dessus_sma50": true,
       "signal": false,
       "tags": [
@@ -219,11 +206,11 @@
       "seuil_effectif": 2.5,
       "horizon_j": 10,
       "bloc": "marche_large",
-      "prix_cloture": 46.7599983215332,
-      "rendement_jour_pct": 0.8193,
-      "z20": 0.8222,
-      "z60": 0.7854,
-      "sma50": 46.1388,
+      "prix_cloture": 47.060001373291016,
+      "rendement_jour_pct": 0.6416,
+      "z20": 0.5582,
+      "z60": 0.5958,
+      "sma50": 46.1506,
       "dessus_sma50": true,
       "signal": false,
       "tags": [
@@ -244,12 +231,12 @@
       "seuil_effectif": 2.5,
       "horizon_j": 10,
       "bloc": null,
-      "prix_cloture": 80.38999938964844,
-      "rendement_jour_pct": 0.8531,
-      "z20": 0.9588,
-      "z60": 0.6285,
-      "sma50": 80.419,
-      "dessus_sma50": false,
+      "prix_cloture": 81.0,
+      "rendement_jour_pct": 0.7588,
+      "z20": 0.8013,
+      "z60": 0.5298,
+      "sma50": 80.491,
+      "dessus_sma50": true,
       "signal": false,
       "tags": [
         "boc:non_BdC",
@@ -258,7 +245,7 @@
         "profil:rapide",
         "z20:2.0-2.49",
         "z60:faible",
-        "trend:SMA50_sous"
+        "trend:SMA50_dessus"
       ]
     },
     {
@@ -269,11 +256,11 @@
       "seuil_effectif": 2.5,
       "horizon_j": 15,
       "bloc": null,
-      "prix_cloture": 70.20999908447266,
-      "rendement_jour_pct": 0.4579,
-      "z20": 0.6921,
-      "z60": 0.2975,
-      "sma50": 69.1548,
+      "prix_cloture": 70.81999969482422,
+      "rendement_jour_pct": 0.8688,
+      "z20": 1.1588,
+      "z60": 0.6854,
+      "sma50": 69.227,
       "dessus_sma50": true,
       "signal": false,
       "tags": [
@@ -294,11 +281,11 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": null,
-      "prix_cloture": 27.459999084472656,
-      "rendement_jour_pct": -0.218,
-      "z20": -0.2572,
-      "z60": -0.1025,
-      "sma50": 28.354,
+      "prix_cloture": 27.530000686645508,
+      "rendement_jour_pct": 0.2549,
+      "z20": 0.0464,
+      "z60": 0.1347,
+      "sma50": 28.2966,
       "dessus_sma50": false,
       "signal": false,
       "choc_contagion": false,
@@ -316,11 +303,11 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": "taux",
-      "prix_cloture": 13.539999961853027,
-      "rendement_jour_pct": 0.0739,
-      "z20": 0.2504,
-      "z60": 0.1323,
-      "sma50": 13.4894,
+      "prix_cloture": 13.569999694824219,
+      "rendement_jour_pct": 0.2216,
+      "z20": 0.712,
+      "z60": 0.5848,
+      "sma50": 13.4929,
       "dessus_sma50": true,
       "signal": false,
       "choc_contagion": false,
@@ -338,11 +325,11 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": "metaux",
-      "prix_cloture": 50.77000045776367,
-      "rendement_jour_pct": 1.5806,
-      "z20": 0.5165,
-      "z60": 0.5696,
-      "sma50": 51.331,
+      "prix_cloture": 51.0,
+      "rendement_jour_pct": 0.453,
+      "z20": 0.0493,
+      "z60": 0.1914,
+      "sma50": 51.2518,
       "dessus_sma50": false,
       "signal": false,
       "choc_contagion": false,
@@ -360,11 +347,11 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": null,
-      "prix_cloture": 81.7699966430664,
-      "rendement_jour_pct": 0.7889,
-      "z20": 0.1527,
-      "z60": 0.3581,
-      "sma50": 79.3942,
+      "prix_cloture": 82.44999694824219,
+      "rendement_jour_pct": 0.8316,
+      "z20": 0.1438,
+      "z60": 0.3903,
+      "sma50": 79.3182,
       "dessus_sma50": true,
       "signal": false,
       "choc_contagion": false,
@@ -382,11 +369,11 @@
       "seuil_effectif": null,
       "horizon_j": null,
       "bloc": "metaux",
-      "prix_cloture": 40.29999923706055,
-      "rendement_jour_pct": 1.4858,
-      "z20": 0.5169,
-      "z60": 0.6074,
-      "sma50": 41.2616,
+      "prix_cloture": 40.43000030517578,
+      "rendement_jour_pct": 0.3226,
+      "z20": 0.0184,
+      "z60": 0.1851,
+      "sma50": 41.171,
       "dessus_sma50": false,
       "signal": false,
       "choc_contagion": false,
