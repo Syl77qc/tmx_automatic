@@ -15,16 +15,20 @@ Secrets GitHub requis :
 """
 
 import json
-import os
 import argparse
 import warnings
-from datetime import datetime, date, timedelta, timezone
+from datetime import date, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
 import yfinance as yf
+
+from calendrier_tsx import (
+    DATES_BDC_RPM, DATES_BDC_SANS_RPM, aujourd_hui_et, avertir_si_calendrier_perime,
+    derniere_seance_terminee, maintenant_et, seance_ouverte,
+)
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 
@@ -83,50 +87,58 @@ def verifier_fraicheur(data: pd.DataFrame, tickers: list[str]) -> dict:
     Garde de fraîcheur PRD v3.0 — vérifie que les données yfinance sont à jour.
     Retourne un dict avec le statut global et le détail par FNB.
 
-    Un FNB est "périmé" si sa dernière date de clôture != aujourd'hui ET que
-    le marché était ouvert aujourd'hui (lundi-vendredi, heure HE passée 16h00).
-    Les weekends et jours fériés ne déclenchent pas d'alerte.
+    Deux notions distinctes, évaluées en heure de l'Est avec le calendrier du TSX :
+      - "perime"      : il manque la clôture de la dernière séance terminée → alerte.
+                        Soirs, fins de semaine et jours fériés ne déclenchent plus de fausse alerte.
+      - "prix_du_jour": la dernière donnée date d'aujourd'hui. Exigé par le simulateur
+                        pour transiger (voir simulateur.py).
     """
-    aujourd_hui   = date.today()
-    maintenant_et = datetime.now(ZoneInfo("America/Toronto"))
-    # Le marché ferme à 16h00 HE — avant 16h00, la clôture du jour n'est pas encore publiée
-    marche_clos_aujourd_hui = (
-        aujourd_hui.weekday() < 5          # lundi-vendredi
-        and maintenant_et.hour >= 16       # après la clôture
-    )
+    maintenant  = maintenant_et()
+    aujourd_hui = maintenant.date()
+    attendue    = derniere_seance_terminee(maintenant)
 
     details: dict[str, dict] = {}
     fnbs_perimes: list[str]  = []
 
     for ticker in tickers:
-        try:
-            closes = extraire_closes(data, ticker)
-            if closes.empty:
-                details[ticker] = {"statut": "ERREUR", "derniere_date": None, "perime": True}
-                fnbs_perimes.append(ticker)
-                continue
-            derniere_date = closes.index[-1].date()
-            perime = marche_clos_aujourd_hui and (derniere_date != aujourd_hui)
-            details[ticker] = {
-                "statut":       "PÉRIMÉ" if perime else "OK",
-                "derniere_date": derniere_date.isoformat(),
-                "perime":        perime,
-            }
-            if perime:
-                fnbs_perimes.append(ticker)
-        except Exception as e:
-            details[ticker] = {"statut": "ERREUR", "derniere_date": None, "perime": True, "erreur": str(e)}
+        closes = extraire_closes(data, ticker)
+        if closes.empty:
+            details[ticker] = {"statut": "ERREUR", "derniere_date": None,
+                               "perime": True, "prix_du_jour": False}
+            fnbs_perimes.append(ticker)
+            continue
+        derniere_date = closes.index[-1].date()
+        perime        = derniere_date < attendue
+        details[ticker] = {
+            "statut":        "PÉRIMÉ" if perime else "OK",
+            "derniere_date": derniere_date.isoformat(),
+            "perime":        perime,
+            "prix_du_jour":  derniere_date == aujourd_hui,
+        }
+        if perime:
             fnbs_perimes.append(ticker)
 
-    alerte = len(fnbs_perimes) > 0
     return {
-        "alerte":          alerte,
-        "fnbs_perimes":    fnbs_perimes,
-        "n_perimes":       len(fnbs_perimes),
-        "aujourd_hui":     aujourd_hui.isoformat(),
-        "marche_clos_aujourd_hui": marche_clos_aujourd_hui,
-        "details":         details,
+        "alerte":           len(fnbs_perimes) > 0,
+        "fnbs_perimes":     fnbs_perimes,
+        "n_perimes":        len(fnbs_perimes),
+        "aujourd_hui":      aujourd_hui.isoformat(),
+        "seance_attendue":  attendue.isoformat(),
+        "marche_clos_aujourd_hui": attendue == aujourd_hui,
+        "details":          details,
     }
+
+
+def _telecharger(tickers: list[str], debut: date, fin: date) -> pd.DataFrame:
+    return yf.download(
+        tickers=tickers,
+        start=debut.strftime("%Y-%m-%d"),
+        end=(fin + timedelta(days=1)).strftime("%Y-%m-%d"),  # +1j : end exclusif dans yfinance — inclut les données d'aujourd'hui
+        interval="1d",
+        group_by="ticker",
+        auto_adjust=True,
+        progress=False,
+    )
 
 
 def telecharger_historique(tickers: list[str], jours: int = JOURS_HISTORIQUE) -> pd.DataFrame:
@@ -136,17 +148,23 @@ def telecharger_historique(tickers: list[str], jours: int = JOURS_HISTORIQUE) ->
     La garde de fraîcheur est vérifiée après le téléchargement — voir verifier_fraicheur().
     """
     print(f"\n📥 Téléchargement des données ({jours} jours) via yfinance...")
-    fin   = date.today()
+    fin   = aujourd_hui_et()
     debut = fin - timedelta(days=jours)
-    data  = yf.download(
-        tickers=tickers,
-        start=debut.strftime("%Y-%m-%d"),
-        end=(fin + timedelta(days=1)).strftime("%Y-%m-%d"),  # +1j : end exclusif dans yfinance — inclut les données d'aujourd'hui
-        interval="1d",
-        group_by="ticker",
-        auto_adjust=True,
-        progress=False,
-    )
+    data  = _telecharger(tickers, debut, fin)
+
+    # yfinance échoue parfois sur un seul FNB : une deuxième tentative pour les manquants
+    manquants = [t for t in tickers if extraire_closes(data, t).empty]
+    if manquants:
+        print(f"   🔁 Nouvelle tentative pour : {', '.join(manquants)}")
+        try:
+            reprise = _telecharger(manquants, debut, fin)
+            recus   = [t for t in manquants if not extraire_closes(reprise, t).empty]
+            if recus:
+                data = data.drop(columns=recus, level=0, errors="ignore")
+                data = pd.concat([data, reprise[recus]], axis=1).sort_index()
+        except Exception as e:
+            print(f"   ⚠️  Deuxième tentative échouée : {e}")
+
     data    = data.dropna(how="all")
     n_jours = len(data)
     print(f"   ✅ {n_jours} jours de bourse récupérés ({debut} → {fin})")
@@ -279,11 +297,10 @@ def compter_cluster(signaux: list[dict]) -> dict:
 
 # ── Calendrier BdC ─────────────────────────────────────────────────────────────
 
-DATES_BDC_RPM      = {"2026-01-28", "2026-04-29", "2026-07-15", "2026-10-28"}
-DATES_BDC_SANS_RPM = {"2026-03-18", "2026-06-10", "2026-09-02", "2026-12-09"}
+# Les dates sont dans calendrier_tsx.py (à mettre à jour chaque année)
 
 def verifier_jour_bdc() -> dict:
-    aujourd_hui = date.today().strftime("%Y-%m-%d")
+    aujourd_hui = aujourd_hui_et().isoformat()
     if aujourd_hui in DATES_BDC_RPM:
         return {"est_jour_bdc": True, "type_bdc": "RPM", "tag": "boc:RPM",
                 "regle": "Attendre 10h00 HE. Seuil +0.5 é.-t. pour XRE, XUT, XFN, ZAG."}
@@ -416,13 +433,8 @@ def generer_rapport(resultats, regime_info, filtre_D, jour_bdc, cluster_info, fr
     signaux = [r for r in resultats if r.get("signal")]
     for s in signaux:
         s["tags"].append(cluster_info["tag"])
-    maintenant        = datetime.now(EASTERN)
-    est_heures_marche = (
-        maintenant.weekday() < 5
-        and maintenant.hour >= 9
-        and (maintenant.hour > 9 or maintenant.minute >= 30)
-        and maintenant.hour < 16
-    )
+    maintenant        = maintenant_et()
+    est_heures_marche = seance_ouverte(maintenant)
     return {
         "scan_at": maintenant.isoformat(),
         "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
@@ -556,6 +568,7 @@ def main():
     print(f"  Mode : {args.mode.upper()}")
     print("=" * 65)
 
+    avertir_si_calendrier_perime()
     tickers = list(UNIVERSE.keys())
     data    = telecharger_historique(tickers)
 
@@ -570,7 +583,7 @@ def main():
         print("   🚨 Le rapport de scan sera marqué alerte_fraicheur=True.")
         print("   🚨 Une notification courriel sera envoyée.")
     else:
-        print(f"   ✅ Données à jour (dernière clôture : {fraicheur['aujourd_hui']})")
+        print(f"   ✅ Données à jour (dernière séance terminée : {fraicheur['seance_attendue']})")
 
     print("\n📊 Récupération du VIX...")
     vix         = telecharger_vix()

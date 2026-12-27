@@ -13,7 +13,41 @@ from pathlib import Path
 
 import yfinance as yf
 
+from calendrier_tsx import aujourd_hui_et
+from simulateur import agreger_positions, calculer_drawdown_max
+
 EASTERN = ZoneInfo("America/Toronto")
+
+JOURS_FR = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+MOIS_FR  = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
+            "août", "septembre", "octobre", "novembre", "décembre"]
+
+
+def date_fr(moment: datetime) -> str:
+    return (f"{JOURS_FR[moment.weekday()]} {moment.day} {MOIS_FR[moment.month - 1]} {moment.year}, "
+            f"{moment.hour} h {moment.minute:02d}")
+
+
+def remplacer(motif: str, nouveau: str, html: str) -> str:
+    """Remplace le contenu entre les groupes 1 et 2 du motif; signale si la page a changé de structure."""
+    html, n = re.subn(motif, lambda m: m.group(1) + nouveau + m.group(2), html, count=1, flags=re.DOTALL)
+    if n == 0:
+        print(f"   ⚠️  index.html : section introuvable — {motif[:60]}")
+    return html
+
+
+def calculer_bilan(trades_log: list, portefeuille: dict) -> dict:
+    """Chiffres affichés sur l'accueil et la page Résultats — mêmes règles que simulateur.py."""
+    fermees = agreger_positions(trades_log)
+    n = len(fermees)
+    return {
+        "positions": fermees,
+        "n":         n,
+        "hit_rate":  sum(p["gagnant"] for p in fermees) / n * 100 if n else None,
+        "rendement": sum(p["pnl_net_pct"] for p in fermees) / n if n else None,
+        "drawdown":  (calculer_drawdown_max(trades_log, portefeuille.get("capital_initial", 100000))
+                      if trades_log else None),
+    }
 
 
 def recuperer_prix_actuels(tickers: list[str]) -> dict[str, float]:
@@ -35,10 +69,9 @@ def recuperer_prix_actuels(tickers: list[str]) -> dict[str, float]:
         prix = {}
         for t in tickers:
             try:
-                if len(tickers) == 1:
-                    closes = data["Close"].dropna()
-                else:
-                    closes = data[t]["Close"].dropna()
+                # yfinance ≥ 0.2.47 regroupe par FNB même pour un seul ticker
+                bloc   = data[t] if t in data.columns.get_level_values(0) else data
+                closes = bloc["Close"].dropna()
                 if not closes.empty:
                     prix[t] = float(closes.iloc[-1])
             except Exception:
@@ -164,7 +197,7 @@ def generer_positions_html(positions):
     if not ouvertes:
         return '''<div class="positions-empty">
           <span>[ ]</span>
-          Aucune position ouverte. Le premier signal déclenchera l\'entrée en paper trading.
+          Aucune position ouverte pour le moment.
         </div>'''
 
     # Récupérer les prix actuels via yfinance (un seul appel groupé)
@@ -181,7 +214,7 @@ def generer_positions_html(positions):
         taille  = p.get("multiplicateur", 0)
         # Jours réels écoulés depuis l'entrée (recalculé dynamiquement)
         try:
-            jours_ecoules = (date.today() - date.fromisoformat(date_e)).days
+            jours_ecoules = (aujourd_hui_et() - date.fromisoformat(date_e)).days
         except Exception:
             jours_ecoules = p.get("jours_restants", "?")
         pnl_cls = "var-pos" if pnl >= 0 else "var-neg"
@@ -239,70 +272,63 @@ def generer_status_pills(rapport):
     return vix_pill + sig_pill + contagion_pill + src_pill + fraicheur_pill + bdc_pill
 
 
-def generer_dashboard(rapport, positions=None):
-    positions = positions or []
-    now       = datetime.now(EASTERN)
-    scan_at   = rapport.get("scan_at", now.isoformat())[:16].replace("T", " ")
-    scan_date = now.strftime("%A %d %B %Y").capitalize()
-    scan_year = str(now.year)
-    source    = rapport.get("source_donnees", "yfinance")
-    mode      = "LIVE" if rapport.get("heures_marche") else "DAILY"
-    regime    = rapport.get("regime_marche", {})
-    filtre_D  = rapport.get("filtre_D", {})
-    cluster   = rapport.get("cluster", {})
-    n_fnbs    = rapport.get("n_fnbs_scannes", 12)
-    n_sig     = rapport.get("n_signaux", 0)
+def generer_metriques_html(bilan: dict, n_ouvertes: int) -> str:
+    def carte(libelle, valeur, sous, classe=""):
+        return f'''
+    <div class="metric {classe}">
+      <div class="metric-label">{libelle}</div>
+      <div class="metric-value">{valeur}</div>
+      <div class="metric-sub">{sous}</div>
+    </div>'''
 
-    reg = regime.get("regime", "inconnu")
-    pulse_color = {"risk_on": "#4ade80", "neutre": "#f59e0b", "risk_off": "#f87171"}.get(reg, "#888")
+    hr, dd = bilan["hit_rate"], bilan["drawdown"]
+    return (
+        carte("Trades complétés", bilan["n"], "Cible : 30 pour validation")
+        + carte("Hit rate", "—" if hr is None else f"{hr:.0f}%", "Cible : ≥ 60%",
+                "" if hr is None else ("metric-ok" if hr >= 60 else "metric-warn"))
+        + carte("Positions ouvertes", n_ouvertes, "Paper trading actif")
+        + carte("Drawdown max", "—" if dd is None else f"{dd:.1f}%", "Limite : &lt; 15%",
+                "" if dd is None else ("metric-ok" if dd < 15 else "metric-warn"))
+    )
 
-    pos_ouvertes = len([p for p in positions if p.get("statut") == "ouvert"])
-    hit_rate  = "—"; hit_class  = ""
-    drawdown  = "—"; dd_class   = ""
 
-    rows     = "\n".join([generer_row_fnb(r, regime, filtre_D, cluster.get("action", "normal"))
-                          for r in rapport.get("tous_fnbs", []) if not r.get("erreur")])
-    pos_html = generer_positions_html(positions)
-    status   = generer_status_pills(rapport)
+def generer_dashboard(rapport, positions, bilan):
+    scan_at  = datetime.fromisoformat(rapport["scan_at"])
+    regime   = rapport.get("regime_marche", {})
+    filtre_D = rapport.get("filtre_D", {})
+    cluster  = rapport.get("cluster", {})
+    n_sig    = rapport.get("n_signaux", 0)
+
+    pulse_color = {"risk_on": "#4ade80", "neutre": "#f59e0b", "risk_off": "#f87171"}.get(
+        regime.get("regime", "inconnu"), "#888888")
 
     template_path = Path("index.html")
     if not template_path.exists():
         print("❌ index.html introuvable")
         return False
-
     html = template_path.read_text(encoding="utf-8")
 
-    html = re.sub(
-        r'(<div class="status-bar">)(.*?)(</div>)',
-        lambda m: m.group(1) + status + m.group(3),
-        html, flags=re.DOTALL
-    )
+    n_ouvertes = len([p for p in positions if p.get("statut") == "ouvert"])
+    rows = "\n".join(generer_row_fnb(r, regime, filtre_D, cluster.get("action", "normal"))
+                     for r in rapport.get("tous_fnbs", []) if not r.get("erreur"))
+    seance = "Séance ouverte" if rapport.get("heures_marche") else "Bourse fermée"
 
-    html = re.sub(
-        r'(<tbody>)(.*?)(</tbody>)',
-        lambda m: m.group(1) + rows + m.group(3),
-        html, flags=re.DOTALL
-    )
+    html = remplacer(r'(<div class="hero-meta">).*?(</div>)',
+                     f"\n      Dernier scan : {date_fr(scan_at)}<br>\n"
+                     f"      Source : yfinance<br>\n      {seance}\n    ", html)
+    html = remplacer(r'(<div class="status-bar">).*?(</div>)', generer_status_pills(rapport), html)
+    html = remplacer(r'(<div class="metrics">).*?(\n  </div>\s*<div class="section-header">)',
+                     generer_metriques_html(bilan, n_ouvertes), html)
+    html = remplacer(r'(<div class="section-sub">)Scan complet.*?(</div>)',
+                     f"Scan complet · {rapport.get('n_fnbs_scannes', 12)} FNBs analysés · "
+                     f"{n_sig} signal(s) actif(s)", html)
+    html = remplacer(r"(<tbody>).*?(</tbody>)", rows, html)
+    # Le \s* final absorbe les lignes vides que l'ancienne version ajoutait à chaque scan
+    html = remplacer(r'(<div class="positions-wrap">).*?</div>\s*(<div class="section-header")',
+                     f"\n    {generer_positions_html(positions)}\n  </div>\n\n  ", html)
+    html = remplacer(r"(background: )#[0-9a-f]{3,8}(;\s*animation: pulse)", pulse_color, html)
 
-    html = re.sub(
-        r'(<div class="positions-wrap">)(.*?)(</div>\s*\n\s*<div class="section-header")',
-        lambda m: m.group(1) + "\n    " + pos_html + "\n  </div>\n\n  " + m.group(3)[6:],
-        html, flags=re.DOTALL
-    )
-
-    html = re.sub(
-        r'Dernière mise à jour : [\d\- :]+',
-        f'Dernière mise à jour : {scan_at}',
-        html
-    )
-
-    html = re.sub(
-        r'background: #[0-9a-f]{6};\s*animation: pulse',
-        f'background: {pulse_color}; animation: pulse',
-        html
-    )
-
-    Path("index.html").write_text(html, encoding="utf-8")
+    template_path.write_text(html, encoding="utf-8")
     print(f"✅ index.html mis à jour — {len(html):,} chars — {n_sig} signal(s)")
     return True
 
@@ -349,15 +375,14 @@ def generer_trades_html(trades_fermes):
       </tr></thead><tbody>{rows}</tbody></table>'''
 
 
-def generer_resultats(trades_log, portefeuille, scan_at, scan_year):
+def generer_resultats(bilan, scan_at, scan_year):
     template_path = Path("resultats_template.html")
     if not template_path.exists():
         print("⚠️  resultats_template.html introuvable — resultats.html non généré")
         return False
 
     template = template_path.read_text(encoding="utf-8")
-    trades_fermes = [t for t in trades_log if not t.get("partielle", False)]
-    n = len(trades_fermes)
+    n = bilan["n"]
 
     hit_rate = "—"; hit_class = ""
     rendement = "—"; rend_class = ""
@@ -367,20 +392,16 @@ def generer_resultats(trades_log, portefeuille, scan_at, scan_year):
     pb_hr_pct = 0; pb_hr_class = "pb-neutral"
     pb_dd_pct = 0; pb_dd_class = "pb-neutral"
 
-    if trades_fermes:
-        gagnants  = [t for t in trades_fermes if t.get("gagnant")]
-        hr        = len(gagnants) / n * 100
-        hit_rate  = f"{hr:.0f}%"
-        hit_class = "metric-ok" if hr >= 60 else "metric-warn"
+    if n:
+        hr, rend_moy = bilan["hit_rate"], bilan["rendement"]
+        hit_rate    = f"{hr:.0f}%"
+        hit_class   = "metric-ok" if hr >= 60 else "metric-warn"
         pb_hr_pct   = min(100, hr / 60 * 100)
         pb_hr_class = "pb-ok" if hr >= 60 else "pb-warn"
-        rends       = [t.get("pnl_net_pct", 0) for t in trades_fermes]
-        rend_moy    = sum(rends) / n
         rendement   = f"{rend_moy:+.2f}%"
         rend_class  = "metric-ok" if rend_moy >= 1.5 else "metric-warn"
-        capital_i   = portefeuille.get("capital_initial", 100000)
-        capital_a   = portefeuille.get("capital_disponible", capital_i)
-        dd          = (capital_i - capital_a) / capital_i * 100
+    if bilan["drawdown"] is not None:
+        dd          = bilan["drawdown"]
         drawdown    = f"{dd:.1f}%"
         dd_class    = "metric-ok" if dd < 15 else "metric-warn"
         pb_dd_pct   = min(100, dd / 15 * 100)
@@ -403,7 +424,7 @@ def generer_resultats(trades_log, portefeuille, scan_at, scan_year):
         "{PB_HR_CLASS}": pb_hr_class,
         "{PB_DD_PCT}": f"{pb_dd_pct:.0f}",
         "{PB_DD_CLASS}": pb_dd_class,
-        "{TRADES_HTML}": generer_trades_html(trades_fermes),
+        "{TRADES_HTML}": generer_trades_html(bilan["positions"]),
     }.items():
         html = html.replace(k, v)
 
@@ -446,12 +467,12 @@ if __name__ == "__main__":
         except Exception as e:
             print(f"⚠️  trades_log.json illisible : {e}")
 
-    ok = generer_dashboard(rapport, positions)
+    bilan = calculer_bilan(trades_log, portefeuille)
+    ok = generer_dashboard(rapport, positions, bilan)
 
     now = datetime.now(EASTERN)
     generer_resultats(
-        trades_log,
-        portefeuille,
+        bilan,
         now.strftime("%Y-%m-%d %H:%M"),
         str(now.year)
     )

@@ -33,10 +33,10 @@ import argparse
 from datetime import datetime, date, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from copy import deepcopy
 
-import numpy as np
 import yfinance as yf
+
+from calendrier_tsx import aujourd_hui_et, seance_ouverte
 
 # ── Constantes PRD ─────────────────────────────────────────────────────────────
 
@@ -217,19 +217,27 @@ def calculer_couts_sortie(prix: float, nb_unites: float) -> dict:
 # ── Prix courant ───────────────────────────────────────────────────────────────
 
 def obtenir_prix_courant(ticker: str) -> float | None:
-    """Récupère le prix courant via yfinance."""
+    """Récupère le prix courant via yfinance — seulement s'il date d'aujourd'hui."""
     try:
         t = yf.Ticker(ticker)
         hist = t.history(period="2d", interval="1d")
-        if not hist.empty:
+        if not hist.empty and hist.index[-1].date() == aujourd_hui_et():
             return float(hist["Close"].iloc[-1])
     except Exception:
         pass
     return None
 
 
+def prix_du_jour(ticker: str, scan: dict) -> bool:
+    """Vrai si la dernière donnée du scan pour ce FNB date d'aujourd'hui (heure de l'Est)."""
+    detail = scan.get("fraicheur", {}).get("details", {}).get(ticker, {})
+    return detail.get("derniere_date") == aujourd_hui_et().isoformat()
+
+
 def obtenir_prix_depuis_scan(ticker: str, scan: dict) -> float | None:
-    """Extrait le prix de clôture depuis le dernier scan (fallback)."""
+    """Extrait le prix depuis le dernier scan (fallback) — seulement s'il date d'aujourd'hui."""
+    if not prix_du_jour(ticker, scan):
+        return None
     for fnb in scan.get("tous_fnbs", []):
         if fnb["ticker"] == ticker:
             return fnb.get("prix_cloture")
@@ -452,7 +460,7 @@ def ouvrir_position(
     prix_stop_loss = prix_signal * (1 - stop_loss_pct)
 
     # Date d'horizon max
-    aujourd_hui = date.today()
+    aujourd_hui = aujourd_hui_et()
     date_horizon = (aujourd_hui + timedelta(days=profil_cfg["horizon_j"])).isoformat()
 
     # Tags de basketing complets
@@ -577,7 +585,7 @@ def evaluer_sortie(position: dict, prix_actuel: float) -> dict | None:
             }
 
     # ── Scénario 3 : Horizon dépassé ──
-    if date.today() >= date_horizon:
+    if aujourd_hui_et() >= date_horizon:
         return {
             "type": "horizon",
             "raison": f"Horizon max atteint ({date_horizon})",
@@ -619,19 +627,15 @@ def fermer_position(
     produit_net  = couts_sortie["produit_net_cad"]
 
     # P&L
-    cout_entree_unitaire = position["prix_entree"]
-    pnl_brut = (prix_actuel - cout_entree_unitaire) * nb_unites
-    couts_totaux = (
-        position["cout_entree"]["spread_cad"] +
-        position["cout_entree"]["slippage_cad"] +
-        couts_sortie["spread_cad"] +
-        couts_sortie["slippage_cad"] +
-        (position["cout_entree"]["commission_cad"] if not position["sortie_partielle_faite"]
-         else 0) +
-        couts_sortie["commission_cad"]
-    )
-    pnl_net = pnl_brut - couts_totaux
-    pnl_net_pct = pnl_net / position["capital_investi"] * 100
+    # prix_entree est le prix d'exécution : il contient déjà le spread et le slippage d'achat.
+    # Le P&L net est donc le flux réel (produit de vente − coût d'achat des unités vendues),
+    # et la commission d'achat est répartie au prorata des unités.
+    part = nb_unites / position["nb_unites_total"]
+    cout_achat   = prix_entree * nb_unites + position["cout_entree"]["commission_cad"] * part
+    pnl_net      = produit_net - cout_achat
+    pnl_net_pct  = pnl_net / cout_achat * 100
+    pnl_brut     = (prix_actuel - position["prix_signal"]) * nb_unites
+    couts_totaux = pnl_brut - pnl_net
 
     # MAE mise à jour
     mae_pct = min(
@@ -713,12 +717,64 @@ def fermer_position(
 
 # ── Métriques section 9 ────────────────────────────────────────────────────────
 
+def _pnl_net_vente(trade: dict) -> float:
+    """
+    P&L net d'une vente, recalculé à partir des prix et des quantités.
+    Les entrées antérieures au 2026-12-27 de trades_log.json comptaient les frais
+    d'entrée en double dans pnl_net_cad : on ne se fie donc pas à ce champ.
+    """
+    produit = calculer_couts_sortie(trade["prix_sortie"], trade["nb_unites"])["produit_net_cad"]
+    return produit - trade["prix_entree"] * trade["nb_unites"]
+
+
+def agreger_positions(trades_log: list) -> list[dict]:
+    """
+    Regroupe les ventes (partielles + finale) par position.
+    Une position compte pour un seul trade; seules les positions entièrement fermées
+    sont retournées, en ordre de fermeture.
+    """
+    groupes: dict[str, list[dict]] = {}
+    for t in trades_log:
+        groupes.setdefault(t["id"], []).append(t)
+
+    positions = []
+    for ventes in groupes.values():
+        finale = next((v for v in ventes if not v.get("partielle", False)), None)
+        if finale is None:
+            continue  # position encore ouverte
+        pnl     = sum(_pnl_net_vente(v) for v in ventes)
+        investi = sum(v["prix_entree"] * v["nb_unites"] for v in ventes)
+        positions.append({
+            **finale,
+            "type_sortie": " + ".join(v["type_sortie"] for v in ventes),
+            "nb_unites":   sum(v["nb_unites"] for v in ventes),
+            "pnl_net_cad": round(pnl, 2),
+            "pnl_net_pct": round(pnl / investi * 100, 4),
+            "gagnant":     pnl > 0,
+        })
+    return sorted(positions, key=lambda p: p["date_sortie"])
+
+
+def calculer_drawdown_max(trades_log: list, capital_initial: float) -> float:
+    """
+    Pire recul (%) du capital depuis son sommet, sur les gains et pertes réalisés.
+    Les pertes latentes des positions ouvertes ne sont pas incluses.
+    """
+    capital = sommet = capital_initial
+    pire = 0.0
+    for t in sorted(trades_log, key=lambda x: x["date_sortie"]):
+        capital += _pnl_net_vente(t)
+        sommet   = max(sommet, capital)
+        pire     = max(pire, (sommet - capital) / sommet * 100)
+    return pire
+
+
 def calculer_metriques(trades_log: list, portefeuille: dict) -> dict:
     """
     Calcule les métriques de succès et critères d'arrêt.
     PRD section 9.1 et 9.2.
     """
-    trades_fermes = [t for t in trades_log if not t.get("partielle", False)]
+    trades_fermes = agreger_positions(trades_log)
 
     if not trades_fermes:
         return {"message": "Aucun trade complet encore — métriques indisponibles"}
@@ -739,12 +795,13 @@ def calculer_metriques(trades_log: list, portefeuille: dict) -> dict:
     # MAE moyen
     mae_moyen = sum(t.get("mae_pct", 0) for t in trades_fermes) / n
 
-    # Drawdown portefeuille (simplifié : peak to trough sur capital)
+    # Capital = liquidités + positions ouvertes au coût d'achat
     capital_initial = portefeuille["capital_initial"]
-    capital_actuel  = portefeuille["capital_disponible"]
-    # Ajouter valeur mark-to-market des positions ouvertes
-    capital_total   = capital_actuel  # Simplifié — à enrichir avec prix actuel des positions
-    drawdown_pct    = (capital_initial - capital_total) / capital_initial * 100
+    capital_total   = portefeuille["capital_disponible"] + sum(
+        p["prix_entree"] * p["nb_unites_restant"]
+        for p in portefeuille["positions_ouvertes"].values()
+    )
+    drawdown_pct    = calculer_drawdown_max(trades_log, capital_initial)
 
     # Critères d'arrêt (section 9.2)
     kill_switch = []
@@ -797,6 +854,10 @@ def action_evaluer(portefeuille: dict, trades_log: list, capital: float):
     """
     print("\n🔍 Évaluation des signaux du dernier scan...")
 
+    if not seance_ouverte():
+        print("   🔒 Bourse fermée — aucune position ouverte hors séance.")
+        return
+
     scan = charger_scan()
     if scan is None:
         return
@@ -811,6 +872,11 @@ def action_evaluer(portefeuille: dict, trades_log: list, capital: float):
         portefeuille["capital_disponible"] = capital
 
     positions = portefeuille["positions_ouvertes"]
+
+    # Sans prix du jour pour XIU, le filtre D ne peut pas être calculé
+    if not prix_du_jour("XIU.TO", scan):
+        print("   🚨 Pas de prix du jour pour XIU (filtre D) — aucune position ouverte.")
+        return
 
     # Filtres globaux (s'appliquent à tous les signaux)
     ok_A, msg_A = filtre_A_cluster(scan)
@@ -832,6 +898,11 @@ def action_evaluer(portefeuille: dict, trades_log: list, capital: float):
         profil_cfg = PROFILS.get(ticker, {})
         if not profil_cfg.get("actif", True):
             print(f"      ⏭  {ticker} est un FNB contextuel (v3.0) — aucune position mean reversion")
+            continue
+
+        # Garde de fraîcheur — jamais d'achat sur un prix périmé
+        if not prix_du_jour(ticker, scan):
+            print(f"      🚨 Pas de prix du jour pour {ticker} → BLOQUÉ")
             continue
 
         # Filtre C — profil
@@ -887,6 +958,10 @@ def action_surveiller(portefeuille: dict, trades_log: list):
 
     if not positions:
         print("\n📊 Aucune position ouverte à surveiller.")
+        return
+
+    if not seance_ouverte():
+        print(f"\n🔒 Bourse fermée — {len(positions)} position(s) conservée(s), aucune vente hors séance.")
         return
 
     print(f"\n📊 Surveillance de {len(positions)} position(s) ouverte(s)...")
