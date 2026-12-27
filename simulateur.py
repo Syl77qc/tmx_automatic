@@ -30,13 +30,13 @@ Usage :
 
 import json
 import argparse
-from datetime import datetime, date, timedelta
+from datetime import datetime, date
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import yfinance as yf
 
-from calendrier_tsx import aujourd_hui_et, seance_ouverte
+from calendrier_tsx import ajouter_seances, aujourd_hui_et, seance_ouverte, seances_apres
 
 # ── Constantes PRD ─────────────────────────────────────────────────────────────
 
@@ -459,9 +459,9 @@ def ouvrir_position(
     stop_loss_pct = profil_cfg["perte_additionnelle_moy"] * profil_cfg["stop_loss_mult"]
     prix_stop_loss = prix_signal * (1 - stop_loss_pct)
 
-    # Date d'horizon max
+    # Date d'horizon max — horizon_j est en séances de bourse, comme dans les tests de Wilcoxon
     aujourd_hui = aujourd_hui_et()
-    date_horizon = (aujourd_hui + timedelta(days=profil_cfg["horizon_j"])).isoformat()
+    date_horizon = ajouter_seances(aujourd_hui, profil_cfg["horizon_j"]).isoformat()
 
     # Tags de basketing complets
     tags = list(signal.get("tags", []))
@@ -755,15 +755,17 @@ def agreger_positions(trades_log: list) -> list[dict]:
     return sorted(positions, key=lambda p: p["date_sortie"])
 
 
-def calculer_drawdown_max(trades_log: list, capital_initial: float) -> float:
+def calculer_drawdown_max(trades_log: list, capital_initial: float, trades_contagion: list = ()) -> float:
     """
     Pire recul (%) du capital depuis son sommet, sur les gains et pertes réalisés.
     Les pertes latentes des positions ouvertes ne sont pas incluses.
     """
     capital = sommet = capital_initial
     pire = 0.0
-    for t in sorted(trades_log, key=lambda x: x["date_sortie"]):
-        capital += _pnl_net_vente(t)
+    gains = [(t["date_sortie"], _pnl_net_vente(t)) for t in trades_log]
+    gains += [(t["date_sortie"], t["pnl_net_cad"]) for t in trades_contagion]
+    for _, pnl in sorted(gains):
+        capital += pnl
         sommet   = max(sommet, capital)
         pire     = max(pire, (sommet - capital) / sommet * 100)
     return pire
@@ -800,7 +802,7 @@ def calculer_metriques(trades_log: list, portefeuille: dict) -> dict:
     capital_total   = portefeuille["capital_disponible"] + sum(
         p["prix_entree"] * p["nb_unites_restant"]
         for p in portefeuille["positions_ouvertes"].values()
-    )
+    ) + sum(p["capital_investi"] for p in portefeuille.get("positions_contagion", {}).values())
     drawdown_pct    = calculer_drawdown_max(trades_log, capital_initial)
 
     # Critères d'arrêt (section 9.2)
@@ -999,11 +1001,11 @@ def action_surveiller(portefeuille: dict, trades_log: list):
             fermer_position(position, prix_actuel, sortie, portefeuille, trades_log)
         else:
             # Mise à jour jours restants
-            date_entree = datetime.fromisoformat(position["date_entree"])
-            jours_ecoules = (datetime.now(EASTERN) - date_entree).days
-            jours_restants = PROFILS[ticker]["horizon_j"] - jours_ecoules
+            jours_restants = len(seances_apres(
+                aujourd_hui_et(), date.fromisoformat(position["date_horizon_max"])
+            ))
             position["jours_restants"] = jours_restants
-            print(f"   ↳ Position conservée | {jours_restants}j restants | "
+            print(f"   ↳ Position conservée | {jours_restants} séance(s) restante(s) | "
                   f"Objectif: {position['prix_pre_baisse']:.4f} $ | "
                   f"Stop: {position['prix_stop_loss']:.4f} $")
 

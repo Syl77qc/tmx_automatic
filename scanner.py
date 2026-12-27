@@ -57,7 +57,7 @@ UNIVERSE_ACTIF = {
 # ── Univers contextuel — z-scores calculés, aucun signal mean reversion ──────────
 # Ces FNBs n'ont pas de signal Wilcoxon validé (ou sont fondamentalement biaisés).
 # Leurs chocs ≥ 2,5 é.-t. alimentent les signaux de contagion (contagion.py).
-#   XEG : émetteur contagion vers XFN (S2) et XIU (S5)
+#   XEG : émetteur contagion vers XFN (S2, vente à découvert) et XIU (S5, en veille)
 #   XRE_ctx → non : XRE est actif; XUT : émetteur contagion vers XIN (S3) et XFN (S4)
 #   XIT : 87 % baisses fondamentales (Shopify) — pas de rebond systématique
 #   XGD, XMA : aucun signal Wilcoxon validé
@@ -182,6 +182,11 @@ def telecharger_vix() -> float | None:
     except Exception as e:
         print(f"   ⚠️  Impossible de récupérer le VIX : {e}")
     return None
+
+
+def telecharger_vix_quotidien() -> pd.Series:
+    """Clôtures quotidiennes du VIX (1 mois) — régime du jour du choc pour la contagion."""
+    return yf.Ticker("^VIX").history(period="1mo", interval="1d")["Close"].dropna()
 
 
 def telecharger_intraday(ticker: str, interval: str = "5m") -> pd.DataFrame:
@@ -381,7 +386,7 @@ def analyser_fnb(ticker, data, regime_info, filtre_D, jour_bdc, mode):
             "sma50":             sma_info.get("sma50"),
             "dessus_sma50":      sma_info.get("dessus_sma50"),
             "signal":            False,
-            "choc_contagion":    choc_contagion,  # transmis à contagion.py (Phase 2)
+            "choc_contagion":    choc_contagion,  # indicatif — contagion.py évalue lui-même les clôtures
             "tags":              [f"role:contextuel", f"bloc:{cfg['bloc'] or 'autre'}",
                                   "choc_contagion:oui" if choc_contagion else "choc_contagion:non"],
         }
@@ -614,6 +619,15 @@ def main():
     cluster_info   = compter_cluster(signaux_actifs)
     rapport        = generer_rapport(resultats, regime_info, filtre_D, jour_bdc, cluster_info, fraicheur)
     afficher_console(rapport)
+
+    # ── Contagion (PRD §5bis) ──────────────────────────────────────────────────
+    # Avant les notifications : le courriel annonce les signaux réellement déclenchés.
+    print("\n⚡ Signaux de contagion...")
+    try:
+        from contagion import cycle_contagion
+        rapport["contagion"] = cycle_contagion(data, telecharger_vix_quotidien(), calculer_zscore)
+    except Exception as e:
+        print(f"   ⚠️  Contagion : {e} — aucun changement enregistré, reprise au prochain scan")
 
     output_path = Path(args.output)
     with open(output_path, "w", encoding="utf-8") as f:

@@ -81,6 +81,25 @@ def derniere_seance_terminee(moment: datetime | None = None) -> date:
     return jour
 
 
+def ajouter_seances(jour: date, n: int) -> date:
+    """Date de la n-ième séance après ce jour."""
+    while n > 0:
+        jour += timedelta(days=1)
+        if est_jour_de_bourse(jour):
+            n -= 1
+    return jour
+
+
+def seances_apres(debut: date, fin: date) -> list[date]:
+    """Séances strictement après debut, jusqu'à fin inclusivement."""
+    seances, jour = [], debut + timedelta(days=1)
+    while jour <= fin:
+        if est_jour_de_bourse(jour):
+            seances.append(jour)
+        jour += timedelta(days=1)
+    return seances
+
+
 def avertir_si_calendrier_perime() -> None:
     annee = aujourd_hui_et().year
     if annee not in ANNEES_COUVERTES:

@@ -2,13 +2,13 @@
 TMX v2 — Module de notification  [PRD v3.0]
 Envoie un courriel HTML + SMS pour :
   - Signaux mean reversion détectés (FNBs actifs)
-  - Chocs de contagion en pending J+1 (FNBs contextuels ≥ 2,5σ)
+  - Signaux de contagion déclenchés (S1 à S4, exécutés à la prochaine ouverture)
   - Alerte fraîcheur des données yfinance
 
 Changements v2.1 → v3.0 :
   - UNIVERSE_PROFILS aligné (profils Wilcoxon, FNBs contextuels)
   - Profil "lent" retiré de _calculer_taille
-  - Section contagion dans le courriel (chocs XRE/XUT/XEG/XIT)
+  - Section contagion dans le courriel
   - Alerte fraîcheur envoyée même sans signal mean reversion
   - Sujet du courriel adapté selon le type d'événement
 
@@ -110,76 +110,56 @@ def _calculer_taille(
 
 # ── Section contagion pour le courriel ────────────────────────────────────────
 
-# Table de correspondance émetteur → signaux contagion (PRD v3.0 §5bis)
-# S2 : XEG chute ≥ 2,5 é.-t. → Short XFN J+1 (co-dépendance crédit-énergie, stabilité tridécennale)
-# S5 : XEG chute ≥ 3,0 é.-t. → Short XIU J+1 (Niv.3 — EN VEILLE, n=14, ne pas déployer)
-_CONTAGION_LABELS = {
-    "XRE.TO": [("S1", "XIN.TO", "Achat XIN J+1",  "Niv.1 · p perm.=0,000")],
-    "XUT.TO": [("S3", "XIN.TO", "Achat XIN J+1",  "Niv.1 · p perm.=0,002"),
-               ("S4", "XFN.TO", "Achat XFN J+1",  "Niv.1 · p perm.<0,001")],
-    "XEG.TO": [("S2", "XFN.TO", "Short XFN J+1",  "Niv.2 · stabilité tridécennale"),
-               ("S5", "XIU.TO", "Short XIU J+1 ⚠", "Niv.3 — EN VEILLE, non déployé")],
-}
+def _signaux_contagion(rapport: dict) -> list[dict]:
+    """Signaux de contagion déclenchés pendant ce scan (contagion.py) — annoncés une seule fois."""
+    return rapport.get("contagion", {}).get("declenches", [])
 
 
-def _construire_section_contagion_html(chocs: list[dict]) -> str:
-    """
-    Génère le bloc HTML listant les chocs contagion détectés (pending J+1).
-    chocs : liste de dicts FNB avec choc_contagion=True issus de rapport["tous_fnbs"]
-    """
-    if not chocs:
+def _action_contagion(signal: dict) -> str:
+    verbe = "Achat" if signal["direction"] == "long" else "Vente à découvert"
+    return f"{verbe} {signal['recepteur'].replace('.TO', '')}"
+
+
+def _construire_section_contagion_html(signaux: list[dict]) -> str:
+    """Bloc HTML des signaux de contagion déclenchés, exécutés à la prochaine ouverture."""
+    if not signaux:
         return ""
 
-    lignes = ""
-    for fnb in chocs:
-        ticker = fnb["ticker"]
-        z20    = fnb.get("z20")
-        z20_str = f"{z20:+.2f}" if z20 is not None else "?"
-        signaux_associes = _CONTAGION_LABELS.get(ticker, [])
-
-        for sid, recepteur, action, note in signaux_associes:
-            lignes += f"""
+    lignes = "".join(f"""
         <tr style="background:#f0f7ff;">
-          <td style="padding:9px;font-weight:bold;font-size:14px;
-                     color:#1a56db;">{ticker}</td>
-          <td style="padding:9px;color:#c0392b;font-weight:bold;">
-            {z20_str}</td>
-          <td style="padding:9px;font-family:monospace;font-size:12px;
-                     color:#6366f1;">{sid}</td>
-          <td style="padding:9px;">→ <strong>{recepteur}</strong></td>
-          <td style="padding:9px;color:#059669;">{action}</td>
-          <td style="padding:9px;font-size:11px;color:#6b7280;">{note}</td>
-        </tr>"""
-
-    if not lignes:
-        return ""
+          <td style="padding:9px;font-family:monospace;font-size:12px;color:#6366f1;">{s['sid']}</td>
+          <td style="padding:9px;font-weight:bold;color:#1a56db;">{s['emetteur']}</td>
+          <td style="padding:9px;color:#c0392b;font-weight:bold;">{s['z20_emetteur']:+.2f}</td>
+          <td style="padding:9px;font-weight:bold;">{_action_contagion(s)}</td>
+          <td style="padding:9px;">Ouverture du {s['date_execution']}</td>
+          <td style="padding:9px;">{s['taille_ajustee']:.3g}x</td>
+        </tr>""" for s in signaux)
 
     return f"""
       <!-- Signaux de contagion -->
       <div style="background:#eff6ff;padding:10px 14px;margin-top:12px;
                   border-left:4px solid #3b82f6;font-size:13px;font-weight:bold;
                   color:#1e40af;">
-        ⚡ Signaux de contagion J+1 détectés
+        ⚡ Signaux de contagion déclenchés
       </div>
       <table width="100%" cellspacing="0"
              style="border-collapse:collapse;border:1px solid #bfdbfe;
                     font-size:13px;margin-top:0;">
         <thead>
           <tr style="background:#1e40af;color:white;">
-            <th style="padding:9px;text-align:left;">Émetteur</th>
+            <th style="padding:9px;text-align:left;">Signal</th>
+            <th style="padding:9px;">Émetteur</th>
             <th style="padding:9px;">Z20</th>
-            <th style="padding:9px;">Signal</th>
-            <th style="padding:9px;">Récepteur</th>
-            <th style="padding:9px;">Action J+1</th>
-            <th style="padding:9px;">Note</th>
+            <th style="padding:9px;">Action</th>
+            <th style="padding:9px;">Exécution</th>
+            <th style="padding:9px;">Taille</th>
           </tr>
         </thead>
         <tbody>{lignes}</tbody>
       </table>
       <div style="font-size:11px;color:#6b7280;padding:6px 14px;
                   background:#eff6ff;border:1px solid #bfdbfe;border-top:none;">
-        Les signaux de contagion sont gérés automatiquement par contagion.py.
-        Exécution à l'ouverture J+1 si le régime VIX le permet.
+        Simulation gérée automatiquement par contagion.py.
       </div>"""
 
 
@@ -217,11 +197,8 @@ def _construire_courriel_html(rapport: dict, blocs_news: dict | None = None) -> 
     bdc     = rapport["jour_bdc"]
     signaux = rapport["signaux"]
 
-    # Chocs contagion (FNBs contextuels avec choc_contagion=True)
-    chocs_contagion = [
-        fnb for fnb in rapport.get("tous_fnbs", [])
-        if fnb.get("choc_contagion") and fnb.get("role") == "contextuel"
-    ]
+    # Signaux de contagion déclenchés pendant ce scan
+    chocs_contagion = _signaux_contagion(rapport)
 
     # Alerte fraîcheur
     fraicheur = rapport.get("fraicheur", {})
@@ -315,7 +292,7 @@ def _construire_courriel_html(rapport: dict, blocs_news: dict | None = None) -> 
         <span>{icone_cluster} <strong>{cluster['n_signaux']} signal(s) MR</strong>
           — {cluster['action']}
         </span>
-        {"&nbsp;&nbsp;|&nbsp;&nbsp;⚡ <strong>" + str(len(chocs_contagion)) + " choc(s) contagion</strong>" if chocs_contagion else ""}
+        {"&nbsp;&nbsp;|&nbsp;&nbsp;⚡ <strong>" + str(len(chocs_contagion)) + " signal(s) contagion</strong>" if chocs_contagion else ""}
       </div>
 
       {"<!-- Alerte fraîcheur -->" + _construire_alerte_fraicheur_html(fraicheur) if fraicheur.get("alerte") else ""}
@@ -352,14 +329,11 @@ def _construire_sms(rapport: dict) -> str:
     """
     Génère un message ultra-court pour SMS (160 caractères max).
     Format MR : TMX [icone] [FNB z=XX] | [FNB z=XX]
-    Format contagion : TMX ⚡ XRE→XIN J+1 | XUT→XFN J+1
+    Format contagion : TMX ⚡S1 Achat XIN
     """
     signaux = rapport["signaux"]
     regime  = rapport["regime_marche"]
-    chocs   = [
-        fnb for fnb in rapport.get("tous_fnbs", [])
-        if fnb.get("choc_contagion") and fnb.get("role") == "contextuel"
-    ]
+    chocs   = _signaux_contagion(rapport)
 
     icone = {"risk_on": "🟢", "neutre": "🟡", "risk_off": "🔴"}.get(
         regime["regime"], "⚪"
@@ -371,10 +345,8 @@ def _construire_sms(rapport: dict) -> str:
         parties.append(f"{s['ticker']} z={z20_str}")
 
     # Ajouter les chocs contagion en résumé court
-    for fnb in chocs:
-        ticker = fnb["ticker"]
-        for sid, recepteur, _, _ in _CONTAGION_LABELS.get(ticker, []):
-            parties.append(f"⚡{sid}:{ticker[:3]}→{recepteur[:3]}")
+    for c in chocs:
+        parties.append(f"⚡{c['sid']} {_action_contagion(c)}")
 
     # Alerte fraîcheur
     if rapport.get("alerte_fraicheur"):
@@ -392,7 +364,7 @@ def envoyer_notifications(rapport: dict) -> bool:
     """
     Envoie courriel HTML + SMS si au moins une condition est remplie :
       - Signaux mean reversion détectés (FNBs actifs)
-      - Chocs de contagion en pending J+1 (FNBs contextuels ≥ 2,5σ)
+      - Signaux de contagion déclenchés (S1 à S4, exécutés à la prochaine ouverture)
       - Alerte fraîcheur des données yfinance
 
     Condition de blocage (PRD section 5) :
@@ -404,10 +376,7 @@ def envoyer_notifications(rapport: dict) -> bool:
 
     n_signaux_mr = rapport.get("n_signaux", 0)
     alerte_fraicheur = rapport.get("alerte_fraicheur", False)
-    chocs_contagion  = [
-        fnb for fnb in rapport.get("tous_fnbs", [])
-        if fnb.get("choc_contagion") and fnb.get("role") == "contextuel"
-    ]
+    chocs_contagion  = _signaux_contagion(rapport)
     cluster_bloque = rapport.get("cluster", {}).get("action") == "bloquer"
 
     # Rien à envoyer ?
@@ -472,7 +441,7 @@ def envoyer_notifications(rapport: dict) -> bool:
         sujet_sms      = "TMX v2 — Données périmées"
     elif chocs_contagion and n_signaux_mr == 0:
         n_c = len(chocs_contagion)
-        sujet_courriel = f"⚡ TMX v2 — {n_c} choc(s) contagion J+1 — {now_str} HE"
+        sujet_courriel = f"⚡ TMX v2 — {n_c} signal(s) contagion — {now_str} HE"
         sujet_sms      = f"TMX v2 — {n_c} contagion J+1"
     elif chocs_contagion and n_signaux_mr > 0:
         sujet_courriel = f"📈⚡ TMX v2 — {n_signaux_mr} signal(s) + {len(chocs_contagion)} contagion — {now_str} HE"

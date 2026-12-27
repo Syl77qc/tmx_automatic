@@ -2,7 +2,7 @@
 FNBLab — generate_dashboard.py
 Appelé par GitHub Actions après scanner.py.
 Lit scan_results.json + positions.json + trades_log.json
-Génère index.html et resultats.html
+Génère index.html, resultats.html et contagion.html
 """
 
 import json
@@ -14,6 +14,10 @@ from pathlib import Path
 import yfinance as yf
 
 from calendrier_tsx import aujourd_hui_et
+from contagion import (
+    SIGNAUX_CONTAGION, calculer_metriques_contagion, charger_pending, charger_trades_contagion,
+    libelle_direction,
+)
 from simulateur import agreger_positions, calculer_drawdown_max
 
 EASTERN = ZoneInfo("America/Toronto")
@@ -36,8 +40,11 @@ def remplacer(motif: str, nouveau: str, html: str) -> str:
     return html
 
 
-def calculer_bilan(trades_log: list, portefeuille: dict) -> dict:
-    """Chiffres affichés sur l'accueil et la page Résultats — mêmes règles que simulateur.py."""
+def calculer_bilan(trades_log: list, portefeuille: dict, trades_contagion: list) -> dict:
+    """
+    Chiffres affichés sur l'accueil et la page Résultats — mêmes règles que simulateur.py.
+    Mean reversion seulement, sauf le drawdown qui porte sur tout le capital virtuel.
+    """
     fermees = agreger_positions(trades_log)
     n = len(fermees)
     return {
@@ -45,8 +52,9 @@ def calculer_bilan(trades_log: list, portefeuille: dict) -> dict:
         "n":         n,
         "hit_rate":  sum(p["gagnant"] for p in fermees) / n * 100 if n else None,
         "rendement": sum(p["pnl_net_pct"] for p in fermees) / n if n else None,
-        "drawdown":  (calculer_drawdown_max(trades_log, portefeuille.get("capital_initial", 100000))
-                      if trades_log else None),
+        "drawdown":  (calculer_drawdown_max(trades_log, portefeuille.get("capital_initial", 100000),
+                                            trades_contagion)
+                      if trades_log or trades_contagion else None),
     }
 
 
@@ -246,7 +254,8 @@ def generer_status_pills(rapport):
     vix    = regime.get("vix", "?")
     reg    = regime.get("regime", "inconnu")
 
-    n_contagion = sum(1 for fnb in rapport.get("tous_fnbs", []) if fnb.get("choc_contagion"))
+    contagion   = rapport.get("contagion", {})
+    n_contagion = contagion.get("n_pending", 0) + contagion.get("n_ouvertes", 0)
     fraicheur   = rapport.get("fraicheur", {})
 
     vix_pill = {
@@ -258,7 +267,7 @@ def generer_status_pills(rapport):
     sig_pill = ('<span class="status-pill sp-gray">Aucun signal MR</span>' if n_sig == 0
                 else f'<span class="status-pill sp-amber">{n_sig} signal(s) mean reversion</span>')
 
-    contagion_pill = (f'<span class="status-pill sp-blue">⚡ {n_contagion} choc(s) contagion</span>'
+    contagion_pill = (f'<span class="status-pill sp-blue">⚡ Contagion : {n_contagion} signal(s) en cours</span>'
                       if n_contagion > 0 else "")
 
     src_pill = f'<span class="status-pill sp-gray">yfinance</span>'
@@ -433,6 +442,109 @@ def generer_resultats(bilan, scan_at, scan_year):
     return True
 
 
+# ── Page Contagion ─────────────────────────────────────────────────────────────
+
+def _tableau(entetes: list[str], lignes: list[list[str]], vide: str) -> str:
+    if not lignes:
+        return f'<div class="empty-state"><div class="big">[ ]</div><div>{vide}</div></div>'
+    tete  = "".join(f"<th>{e}</th>" for e in entetes)
+    corps = "\n".join("<tr>" + "".join(f"<td>{c}</td>" for c in l) + "</tr>" for l in lignes)
+    return f"<table>\n    <thead><tr>{tete}</tr></thead>\n    <tbody>\n{corps}\n    </tbody>\n  </table>"
+
+
+def _montant(valeur: float, suffixe: str) -> str:
+    return f'<span class="{"win" if valeur > 0 else "loss"}">{valeur:+.2f} {suffixe}</span>'
+
+
+def generer_contagion(rapport, portefeuille, pending, trades):
+    """Génère contagion.html à partir des données réelles du simulateur de contagion."""
+    template_path = Path("contagion_template.html")
+    if not template_path.exists():
+        print("⚠️  contagion_template.html introuvable — contagion.html non généré")
+        return False
+
+    ouvertes = list(portefeuille.get("positions_contagion", {}).values())
+    m        = calculer_metriques_contagion(trades)
+    n        = m["n_trades"]
+    regime   = rapport.get("regime_marche", {})
+    couleur  = {"risk_on": "sp-green", "neutre": "sp-amber", "risk_off": "sp-red"}.get(regime.get("regime"), "sp-gray")
+    nom      = {"risk_on": "Risk-on", "neutre": "Neutre", "risk_off": "Risk-off"}.get(regime.get("regime"), "Inconnu")
+    scan_at  = datetime.fromisoformat(rapport["scan_at"])
+
+    status = (
+        f'<span class="status-pill {couleur}">VIX {regime.get("vix", "?")} — {nom}</span>\n    '
+        f'<span class="status-pill sp-blue">⚡ {len(pending)} signal(s) en attente</span>\n    '
+        f'<span class="status-pill sp-gray">{n} trade(s) fermé(s)</span>\n    '
+        f'<span class="status-pill sp-gray">Dernier scan : {date_fr(scan_at)}</span>'
+    )
+
+    pnl_total = sum(t["pnl_net_cad"] for t in trades)
+    metriques = "".join(f"""
+  <div class="metric-card">
+    <div class="metric-label">{libelle}</div>
+    <div class="metric-value {classe}">{valeur}</div>
+  </div>""" for libelle, valeur, classe in [
+        ("Hit rate global", f"{m['hit_rate_pct']:.0f}%" if n else "—",
+         ("metric-ok" if m["hit_rate_pct"] >= 45 else "metric-warn") if n else "metric-neu"),
+        ("Rend. moyen / trade", f"{m['rendement_moy_pct']:+.2f}%" if n else "—", "metric-neu"),
+        ("P&amp;L net total", f"{pnl_total:+.2f} $" if n else "—", "metric-neu"),
+        ("Trades fermés", n, "metric-neu"),
+        ("En attente", len(pending), "metric-neu"),
+        ("Positions ouvertes", len(ouvertes), "metric-neu"),
+    ])
+
+    signaux = ""
+    for sid, cfg in SIGNAUX_CONTAGION.items():
+        ps     = m.get("par_signal", {}).get(sid)
+        perm   = cfg["p_permutation"]
+        perm_s = "—" if perm is None else ("&lt;0,001" if sid == "S4" else f"{perm:.3f}".replace(".", ","))
+        badge  = ('<span class="badge b-signal">🟢 ACTIF</span>' if cfg["deploye"]
+                  else '<span class="badge b-ctx">⏸ VEILLE</span>')
+        ero    = "ero-ok" if cfg["risque_erosion"] == "FAIBLE" else "ero-mod"
+        signaux += f"""        <tr>
+          <td style="font-family:var(--mono);font-weight:600">{sid}</td>
+          <td>{cfg["label"]}<br><span class="section-sub">{libelle_direction(cfg)}</span></td>
+          <td class="c">{badge}</td>
+          <td class="c"><span class="niv-{cfg["niveau"]}">Niv. {cfg["niveau"]}</span></td>
+          <td class="r" style="font-family:var(--mono)">{perm_s}</td>
+          <td class="c" style="font-family:var(--mono)">{cfg["stabilite"]}</td>
+          <td class="c"><span class="{ero}">{cfg["risque_erosion"]}</span></td>
+          <td class="r">{ps["n_trades"] if ps else "—"}</td>
+          <td class="r">{f"{ps['hit_rate']:.0f}%" if ps else "—"}</td>
+          <td class="r">{f"{ps['rend_moy']:+.2f}%" if ps else "—"}</td>
+        </tr>
+"""
+
+    html = template_path.read_text(encoding="utf-8")
+    for k, v in {
+        "{STATUS}": status,
+        "{METRIQUES}": metriques,
+        "{SIGNAUX}": signaux,
+        "{PENDING}": _tableau(
+            ["Signal", "Paire", "Action", "Déclenché", "Exécution", "Z20 émetteur", "Taille"],
+            [[p["sid"], p["label"], libelle_direction(p), p["date_declenchement"], p["date_execution"],
+              f"{p['z20_emetteur']:+.2f}", f"{p['taille_ajustee']:.3g}x"] for p in pending],
+            "Aucun signal en attente."),
+        "{OUVERTES}": _tableau(
+            ["Signal", "Paire", "Action", "Entrée", "Prix entrée", "Prix actuel", "P&amp;L net", "Sortie au plus tard"],
+            [[p["sid"], p["label"], libelle_direction(p), p["date_entree"][:10], f"{p['prix_entree']:.2f}",
+              f"{p['prix_actuel']:.2f}", _montant(p["pnl_net_pct"], "%"), p["date_horizon_max"]] for p in ouvertes],
+            "Aucune position de contagion ouverte."),
+        "{FERMES}": _tableau(
+            ["Signal", "Paire", "Action", "Entrée", "Sortie", "Rend. %", "P&amp;L $", "Raison"],
+            [[t["sid"], t["label"], libelle_direction(t), t["date_entree"][:10], t["date_sortie"][:10],
+              _montant(t["pnl_net_pct"], "%"), _montant(t["pnl_net_cad"], "$"), t["raison_sortie"]]
+             for t in sorted(trades, key=lambda x: x["date_sortie"], reverse=True)],
+            "Aucun trade de contagion fermé pour le moment."),
+        "{ANNEE}": str(scan_at.year),
+    }.items():
+        html = html.replace(k, v)
+
+    Path("contagion.html").write_text(html, encoding="utf-8")
+    print(f"✅ contagion.html généré — {len(pending)} en attente, {len(ouvertes)} ouverte(s), {n} fermée(s)")
+    return True
+
+
 # ── Point d'entrée ─────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
@@ -467,7 +579,8 @@ if __name__ == "__main__":
         except Exception as e:
             print(f"⚠️  trades_log.json illisible : {e}")
 
-    bilan = calculer_bilan(trades_log, portefeuille)
+    trades_contagion = charger_trades_contagion()
+    bilan = calculer_bilan(trades_log, portefeuille, trades_contagion)
     ok = generer_dashboard(rapport, positions, bilan)
 
     now = datetime.now(EASTERN)
@@ -476,5 +589,7 @@ if __name__ == "__main__":
         now.strftime("%Y-%m-%d %H:%M"),
         str(now.year)
     )
+
+    generer_contagion(rapport, portefeuille, charger_pending(), trades_contagion)
 
     exit(0 if ok else 1)
