@@ -1,81 +1,94 @@
 {
-  "scan_at": "2026-12-25T19:43:43.041993-05:00",
+  "scan_at": "2026-12-28T18:27:02.770092-05:00",
   "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
   "alerte_fraicheur": false,
   "fraicheur": {
     "alerte": false,
     "fnbs_perimes": [],
     "n_perimes": 0,
-    "aujourd_hui": "2026-12-26",
+    "aujourd_hui": "2026-12-28",
+    "seance_attendue": "2026-12-24",
     "marche_clos_aujourd_hui": false,
     "details": {
       "XIU.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XFN.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XUT.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XRE.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XIN.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XHC.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XST.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XEG.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "ZAG.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XGD.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XIT.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       },
       "XMA.TO": {
         "statut": "OK",
         "derniere_date": "2026-12-24",
-        "perime": false
+        "perime": false,
+        "prix_du_jour": false
       }
     }
   },
   "heures_marche": false,
   "regime_marche": {
-    "vix": 14.82,
+    "vix": 15.43,
     "regime": "risk_on",
-    "description": "VIX 14.8 < 16.0 — opération normale",
+    "description": "VIX 15.4 < 16.0 — opération normale",
     "tag": "regime:VIX_risk_on"
   },
   "filtre_D": {
@@ -383,5 +396,12 @@
         "choc_contagion:non"
       ]
     }
-  ]
+  ],
+  "contagion": {
+    "declenches": [],
+    "ouvertes": [],
+    "fermees": [],
+    "n_pending": 0,
+    "n_ouvertes": 0
+  }
 }
