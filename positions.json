@@ -13,7 +13,7 @@
       "prix_entree": 15.9269,
       "prix_pre_baisse": 16.41,
       "prix_stop_loss": 14.2917,
-      "prix_plus_haut_atteint": 15.9269,
+      "prix_plus_haut_atteint": 15.949999809265137,
       "prix_sortie_partielle": null,
       "nb_unites_total": 1593,
       "nb_unites_restant": 1593,
@@ -60,7 +60,7 @@
     }
   },
   "cree_le": "2026-04-11T08:42:27.436731-04:00",
-  "derniere_maj": "2026-12-30T15:20:38.738518-05:00",
+  "derniere_maj": "2026-12-30T15:28:00.996848-05:00",
   "contagion_evalue": {
     "S1": "2026-12-29",
     "S2": "2026-12-29",
