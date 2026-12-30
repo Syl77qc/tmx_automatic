@@ -1,9 +1,66 @@
 {
   "capital_initial": 100000.0,
-  "capital_disponible": 101437.75,
-  "positions_ouvertes": {},
+  "capital_disponible": 76066.14,
+  "positions_ouvertes": {
+    "XRE.TO": {
+      "id": "XRE.TO_20261230_152038",
+      "ticker": "XRE.TO",
+      "statut": "ouvert",
+      "date_entree": "2026-12-30T15:20:38.656662-05:00",
+      "date_horizon_max": "2027-01-28",
+      "jours_restants": 20,
+      "prix_signal": 15.915,
+      "prix_entree": 15.9269,
+      "prix_pre_baisse": 16.41,
+      "prix_stop_loss": 14.2917,
+      "prix_plus_haut_atteint": 15.9269,
+      "prix_sortie_partielle": null,
+      "nb_unites_total": 1593,
+      "nb_unites_restant": 1593,
+      "sortie_partielle_faite": false,
+      "cout_entree": {
+        "prix_execution": 15.9269,
+        "spread_cad": 6.34,
+        "slippage_cad": 12.68,
+        "commission_cad": 0.0,
+        "cout_total_cad": 25371.61
+      },
+      "capital_investi": 25371.61,
+      "multiplicateur": 0.75,
+      "z20_entree": -4.7044,
+      "z60_entree": -3.7856,
+      "vix_entree": 17.36,
+      "regime_entree": "neutre",
+      "sma50_entree": 15.826,
+      "dessus_sma50_entree": true,
+      "raisons_filtres_passes": [
+        "Filtre A : 1 signaux simultanés → OK",
+        "Filtre B : Régime neutre → OK",
+        "Filtre C : z20=-4.70 ≤ -2.0 → OK",
+        "Filtre F : Au-dessus SMA50 → OK",
+        "Filtre G : Bloc 'taux' libre → OK"
+      ],
+      "ajustements_taille": [
+        "régime_neutre÷2"
+      ],
+      "tags": [
+        "boc:non_BdC",
+        "regime:VIX_neutre",
+        "bloc:taux",
+        "profil:moyen",
+        "z20:≥3.0",
+        "z60:confirmé",
+        "trend:SMA50_dessus",
+        "cluster:1_3",
+        "profil:moyen",
+        "z20:≥3.0"
+      ],
+      "mae_pct": -0.07471659988429948,
+      "mae_prix": 15.9269
+    }
+  },
   "cree_le": "2026-04-11T08:42:27.436731-04:00",
-  "derniere_maj": "2026-12-29T20:43:29.858274-05:00",
+  "derniere_maj": "2026-12-30T15:20:38.738518-05:00",
   "contagion_evalue": {
     "S1": "2026-12-29",
     "S2": "2026-12-29",
