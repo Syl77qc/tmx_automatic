@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "signal_id": "S1_2026-12-30",
+    "sid": "S1",
+    "label": "XRE → XIN",
+    "emetteur": "XRE.TO",
+    "recepteur": "XIN.TO",
+    "direction": "long",
+    "niveau": 1,
+    "date_declenchement": "2026-12-30",
+    "date_execution": "2026-12-31",
+    "z20_emetteur": -5.0237,
+    "taille_ajustee": 0.375,
+    "regime_declenchement": "neutre",
+    "vix_declenchement": 16.82
+  }
+]
