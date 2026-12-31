@@ -1,6 +1,6 @@
 {
   "capital_initial": 100000.0,
-  "capital_disponible": 76066.14,
+  "capital_disponible": 66576.91,
   "positions_ouvertes": {
     "XRE.TO": {
       "id": "XRE.TO_20261230_152038",
@@ -8,7 +8,7 @@
       "statut": "ouvert",
       "date_entree": "2026-12-30T15:20:38.656662-05:00",
       "date_horizon_max": "2027-01-28",
-      "jours_restants": 20,
+      "jours_restants": 19,
       "prix_signal": 15.915,
       "prix_entree": 15.9269,
       "prix_pre_baisse": 16.41,
@@ -55,17 +55,46 @@
         "profil:moyen",
         "z20:≥3.0"
       ],
-      "mae_pct": -0.07471659988429948,
+      "mae_pct": -0.9851229193146686,
       "mae_prix": 15.9269
     }
   },
   "cree_le": "2026-04-11T08:42:27.436731-04:00",
-  "derniere_maj": "2026-12-30T20:24:52.394717-05:00",
+  "derniere_maj": "2026-12-31T15:37:40.514078-05:00",
   "contagion_evalue": {
     "S1": "2026-12-30",
     "S2": "2026-12-30",
     "S3": "2026-12-30",
     "S4": "2026-12-30"
   },
-  "positions_contagion": {}
+  "positions_contagion": {
+    "contagion_S1_2026-12-30": {
+      "signal_id": "S1_2026-12-30",
+      "sid": "S1",
+      "label": "XRE → XIN",
+      "emetteur": "XRE.TO",
+      "recepteur": "XIN.TO",
+      "direction": "long",
+      "niveau": 1,
+      "date_declenchement": "2026-12-30",
+      "date_execution": "2026-12-31",
+      "z20_emetteur": -5.0237,
+      "taille_ajustee": 0.375,
+      "regime_declenchement": "neutre",
+      "vix_declenchement": 16.82,
+      "id": "contagion_S1_2026-12-30",
+      "ticker": "XIN.TO",
+      "statut": "ouvert",
+      "date_entree": "2026-12-31T09:30:00-05:00",
+      "date_horizon_max": "2027-01-06",
+      "prix_ouverture": 46.71,
+      "prix_entree": 46.745,
+      "nb_unites": 203,
+      "capital_investi": 9489.23,
+      "clotures_evaluees": 0,
+      "prix_actuel": 46.61,
+      "pnl_net_cad": -34.51,
+      "pnl_net_pct": -0.3637
+    }
+  }
 }
