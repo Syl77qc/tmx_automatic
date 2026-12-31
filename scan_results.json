@@ -1,5 +1,5 @@
 {
-  "scan_at": "2026-12-30T20:11:28.448940-05:00",
+  "scan_at": "2026-12-30T20:24:43.339960-05:00",
   "source_donnees": "yfinance (source unique permanente — PRD v3.0)",
   "alerte_fraicheur": false,
   "fraicheur": {
@@ -436,23 +436,7 @@
     }
   ],
   "contagion": {
-    "declenches": [
-      {
-        "signal_id": "S1_2026-12-30",
-        "sid": "S1",
-        "label": "XRE → XIN",
-        "emetteur": "XRE.TO",
-        "recepteur": "XIN.TO",
-        "direction": "long",
-        "niveau": 1,
-        "date_declenchement": "2026-12-30",
-        "date_execution": "2026-12-31",
-        "z20_emetteur": -5.0237,
-        "taille_ajustee": 0.375,
-        "regime_declenchement": "neutre",
-        "vix_declenchement": 16.82
-      }
-    ],
+    "declenches": [],
     "ouvertes": [],
     "fermees": [],
     "n_pending": 1,
